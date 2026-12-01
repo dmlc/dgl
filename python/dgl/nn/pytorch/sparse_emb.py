@@ -341,7 +341,7 @@ class NodeEmbedding:  # NodeEmbedding
                 F.gather_row(values, idxs), ctx=F.context(self._tensor)
             )[:]
         else:
-            if self._rank == 0:
+            if self._rank <= 0:
                 self._tensor[:] = F.copy_to(
                     values, ctx=F.context(self._tensor)
                 )[:]
