@@ -330,7 +330,7 @@ class Collator(ABC):
         gb_padding : int, optional
             The padding value for GraphBolt partitions' new edge_attributes.
         """
-        if g._use_graphbolt and data_name:
+        if data_name and getattr(g, "_use_graphbolt", False):
             g.add_edge_attribute(data_name, gb_padding)
 
 
