@@ -255,6 +255,7 @@ and chunk sizes (e.g., number of nodes, number of edges).
     {
        "graph_name" : "MAG240M-LSC",  # given graph name
        "node_type": ["author", "paper", "institution"],
+       "num_nodes_per_type": [122383112, 122383105, 25721],
        "num_nodes_per_chunk": [
            [61191556, 61191556],      # number of author nodes per chunk
            [61191553, 61191552],      # number of paper nodes per chunk
@@ -266,6 +267,7 @@ and chunk sizes (e.g., number of nodes, number of edges).
            "author:affiliated_with:institution",
            "paper:cites:paper"
        ],
+       "num_edges_per_type": [386022720, 44592586, 1297748926],
        "num_edges_per_chunk": [
            [193011360, 193011360],    # number of author:writes:paper edges per chunk
            [22296293, 22296293],      # number of author:affiliated_with:institution edges per chunk
@@ -335,12 +337,14 @@ strict requirement as long as ``metadata.json`` contains valid file paths.
 * ``graph_name``: String. Unique name used by :class:`dgl.distributed.DistGraph`
   to load graph.
 * ``node_type``: List of string. Node type names.
+* ``num_nodes_per_type``: List of integer. Number of nodes for each node type.
 * ``num_nodes_per_chunk``: List of list of integer. For graphs with :math:`T` node
   types stored in :math:`P` chunks, the value contains :math:`T` integer lists.
   Each list contains :math:`P` integers, which specify the number of nodes
   in each chunk.
 * ``edge_type``: List of string. Edge type names in the form of
   ``<source node type>:<relation>:<destination node type>``.
+* ``num_edges_per_type``: List of integer. Number of edges for each edge type.
 * ``num_edges_per_chunk``: List of list of integer. For graphs with :math:`R` edge
   types stored in :math:`P` chunks, the value contains :math:`R` integer lists.
   Each list contains :math:`P` integers, which specify the number of edges

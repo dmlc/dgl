@@ -49,6 +49,7 @@ def _chunk_graph(
 
     metadata["graph_name"] = name
     metadata["node_type"] = g.ntypes
+    metadata["num_nodes_per_type"] = [g.num_nodes(ntype) for ntype in g.ntypes]
 
     # Compute the number of nodes per chunk per node type
     metadata["num_nodes_per_chunk"] = num_nodes_per_chunk = []
@@ -64,6 +65,9 @@ def _chunk_graph(
     }
 
     metadata["edge_type"] = [etypestrs[etype] for etype in g.canonical_etypes]
+    metadata["num_edges_per_type"] = [
+        g.num_edges(etype) for etype in g.canonical_etypes
+    ]
 
     # Compute the number of edges per chunk per edge type
     metadata["num_edges_per_chunk"] = num_edges_per_chunk = []

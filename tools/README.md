@@ -44,6 +44,11 @@ The output chunked graph metadata will go as follows (assuming the current direc
         "institution",
         "paper"
     ],
+    "num_nodes_per_type": [
+        122383112,
+        25721,
+        121751666
+    ],
     "num_nodes_per_chunk": [
         [
             30595778,
@@ -68,6 +73,11 @@ The output chunked graph metadata will go as follows (assuming the current direc
         "author:affiliated_with:institution",
         "author:writes:paper",
         "paper:cites:paper"
+    ],
+    "num_edges_per_type": [
+        44592586,
+        386022720,
+        1297748926
     ],
     "num_edges_per_chunk": [
         [
