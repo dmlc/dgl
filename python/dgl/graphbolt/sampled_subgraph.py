@@ -33,8 +33,9 @@ class _ExcludeEdgesWaiter:
         self.sampled_subgraph = self.index = None
 
         if isinstance(index, dict):
-            for k in list(index.keys()):
-                index[k] = index[k].wait()
+            for k, v in index.items():
+                if v is not None:
+                    index[k] = v.wait()
         else:
             index = index.wait()
 
