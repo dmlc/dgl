@@ -333,6 +333,25 @@ def test_create(idtype):
         )
 
 
+@parametrize_idtype
+def test_heterograph_partial_num_nodes_dict(idtype):
+    relations = {
+        ("user", "rates", "item"): ([0], [2]),
+        ("user", "views", "item"): ([1], [1]),
+        ("tag", "labels", "item"): ([], []),
+    }
+    counts = {"user": 4, "isolated": 2}
+    g = dgl.heterograph(relations, counts, idtype=idtype, device=F.ctx())
+    assert g.num_nodes("user") == 4
+    assert g.num_nodes("item") == 3
+    assert g.num_nodes("tag") == 0
+    assert g.num_nodes("isolated") == 2
+    assert counts == {"user": 4, "isolated": 2}
+
+    with pytest.raises(DGLError, match="node type user"):
+        dgl.heterograph(relations, {"user": 1}, idtype=idtype, device=F.ctx())
+
+
 def test_create2():
     mat = ssp.random(20, 30, 0.1)
 
