@@ -313,9 +313,8 @@ def heterograph(data_dict, num_nodes_dict=None, idtype=None, device=None):
     """
     # Convert all data to node tensors first
     node_tensor_dict = {}
-    need_infer = num_nodes_dict is None
-    if num_nodes_dict is None:
-        num_nodes_dict = defaultdict(int)
+    given_num_nodes = {} if num_nodes_dict is None else num_nodes_dict
+    num_nodes_dict = defaultdict(int, given_num_nodes)
     for (sty, ety, dty), data in data_dict.items():
         if isinstance(data, spmatrix):
             raise DGLError(
@@ -333,22 +332,14 @@ def heterograph(data_dict, num_nodes_dict=None, idtype=None, device=None):
             data, idtype, bipartite=is_bipartite
         )
         node_tensor_dict[(sty, ety, dty)] = (sparse_fmt, arrays)
-        if need_infer:
-            num_nodes_dict[sty] = max(num_nodes_dict[sty], urange)
-            num_nodes_dict[dty] = max(num_nodes_dict[dty], vrange)
-        else:  # sanity check
-            if num_nodes_dict[sty] < urange:
+        for ntype, count in ((sty, urange), (dty, vrange)):
+            if ntype not in given_num_nodes:
+                num_nodes_dict[ntype] = max(num_nodes_dict[ntype], count)
+            elif num_nodes_dict[ntype] < count:
                 raise DGLError(
                     "The given number of nodes of node type {} must be larger than"
                     " the max ID in the data, but got {} and {}.".format(
-                        sty, num_nodes_dict[sty], urange - 1
-                    )
-                )
-            if num_nodes_dict[dty] < vrange:
-                raise DGLError(
-                    "The given number of nodes of node type {} must be larger than"
-                    " the max ID in the data, but got {} and {}.".format(
-                        dty, num_nodes_dict[dty], vrange - 1
+                        ntype, num_nodes_dict[ntype], count - 1
                     )
                 )
     # Create the graph
