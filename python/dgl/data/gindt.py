@@ -221,9 +221,9 @@ class GINDataset(DGLBuiltinDataset):
                     if tmp == len(nrow):
                         # no node attributes
                         nrow = [int(w) for w in nrow]
-                    elif tmp > len(nrow):
-                        nrow = [int(w) for w in nrow[:tmp]]
+                    elif tmp < len(nrow):
                         nattr = [float(w) for w in nrow[tmp:]]
+                        nrow = [int(w) for w in nrow[:tmp]]
                         nattrs.append(nattr)
                     else:
                         raise Exception("edge number is incorrect!")

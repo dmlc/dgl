@@ -33,6 +33,32 @@ def test_minigc():
     assert g2.num_edges() - g1.num_edges() == g1.num_nodes()
 
 
+@pytest.mark.parametrize(
+    "rows, expected",
+    [
+        ("0 1 1 0.25\n1 1 0 -0.5\n", [[0.25], [-0.5]]),
+        ("0 1 1\n1 1 0\n", [[1.0, 0.0], [0.0, 1.0]]),
+        ("0 2 1\n1 1 0\n", None),
+    ],
+)
+def test_gin_node_attributes(tmp_path, rows, expected):
+    raw_file = tmp_path / "GINDataset" / "dataset" / "MUTAG" / "MUTAG.txt"
+    raw_file.parent.mkdir(parents=True)
+    raw_file.write_text("1\n2 0\n" + rows)
+
+    if expected is None:
+        with pytest.raises(Exception, match="edge number is incorrect!"):
+            data.GINDataset("MUTAG", self_loop=False, raw_dir=str(tmp_path))
+        return
+
+    dataset = data.GINDataset("MUTAG", self_loop=False, raw_dir=str(tmp_path))
+    graph, _ = dataset[0]
+    src, dst = graph.edges(order="eid")
+    assert F.asnumpy(src).tolist() == [0, 1]
+    assert F.asnumpy(dst).tolist() == [1, 0]
+    np.testing.assert_array_equal(F.asnumpy(graph.ndata["attr"]), expected)
+
+
 @unittest.skipIf(
     F._default_context_str == "gpu",
     reason="Datasets don't need to be tested on GPU.",
