@@ -1483,6 +1483,25 @@ def test_to_homo_zero_nodes(idtype):
 
 
 @parametrize_idtype
+@pytest.mark.parametrize("num_nodes", [0, 1])
+def test_to_homo_zero_edges(idtype, num_nodes):
+    hg = dgl.heterograph(
+        {
+            ("node", "forward", "node"): ([], []),
+            ("node", "reverse", "node"): ([], []),
+        },
+        {"node": num_nodes},
+        idtype=idtype,
+        device=F.ctx(),
+    )
+    g = dgl.to_homogeneous(hg)
+    assert g.num_nodes() == num_nodes
+    assert g.num_edges() == 0
+    assert F.shape(g.edata[dgl.EID]) == (0,)
+    assert F.shape(g.edata[dgl.ETYPE]) == (0,)
+
+
+@parametrize_idtype
 def test_to_homo2(idtype):
     # test the result homogeneous graph has nodes and edges sorted by their types
     hg = create_test_heterograph(idtype)

@@ -6598,7 +6598,7 @@ def combine_frames(frames, ids, col_names=None):
             else:
                 del schemes[key]
 
-    if len(schemes) == 0:
+    if not schemes:
         return None
 
     # concatenate the columns
