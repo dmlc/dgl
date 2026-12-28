@@ -8,7 +8,10 @@
 
 #include <dgl/array.h>
 #include <dgl/bcast.h>
+#include <dgl/runtime/bfloat16.h>
 #include <dgl/runtime/parallel_for.h>
+
+#include <type_traits>
 
 #include "../selector.h"
 
@@ -184,11 +187,15 @@ struct Dot {
   static constexpr bool use_rhs = true;
   inline static DType Call(
       const DType* lhs_off, const DType* rhs_off, int64_t len = 1) {
-    DType rst = 0;
+    // Accumulate BF16 in float, otherwise small terms are rounded away.
+    typedef typename std::conditional<
+        std::is_same<DType, BFloat16>::value, float, DType>::type AccType;
+    AccType rst = 0;
     for (int64_t l = 0; l < len; ++l) {
-      rst += lhs_off[l] * rhs_off[l];
+      rst +=
+          static_cast<AccType>(lhs_off[l]) * static_cast<AccType>(rhs_off[l]);
     }
-    return rst;
+    return static_cast<DType>(rst);
   }
 };
 
