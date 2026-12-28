@@ -9,6 +9,7 @@
 #include <cmath>
 #include <limits>
 
+#include "../../runtime/cuda/cuda_common.h"
 #include "./atomic.cuh"
 #include "./fp16.cuh"
 #include "bf16.cuh"
@@ -128,11 +129,12 @@ struct Dot {
   static constexpr bool reduce_last_dim = true;
   static __device__ __forceinline__ DType
   Call(const DType *lhs, const DType *rhs, int64_t len = 1) {
-    DType rst = static_cast<DType>(0.0f);
+    using accum_type = typename runtime::accum_dtype<DType>::type;
+    accum_type rst = 0;
     for (int64_t i = 0; i < len; ++i) {
-      rst += lhs[i] * rhs[i];
+      rst += static_cast<accum_type>(lhs[i]) * static_cast<accum_type>(rhs[i]);
     }
-    return rst;
+    return static_cast<DType>(rst);
   }
 };
 template <typename DType>

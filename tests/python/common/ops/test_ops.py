@@ -223,6 +223,79 @@ def test_half_spmm(idtype, dtype, rtol, atol):
     # assert torch.allclose(res_fp32, res_half, rtol=rtol, atol=atol)
 
 
+def _half_dot_operands(case, reduce_size):
+    """Return (lhs, rhs, expected) for a dot product over reduce_size values.
+
+    Every operand and every expected result is exactly representable in the
+    half-precision type under test, so the comparison can be exact.
+    """
+    half = reduce_size // 2
+    if case == "product_overflow":
+        # 256 * 256 = 65536 exceeds the largest finite FP16 value, 65504.
+        lhs = torch.full((reduce_size,), 256.0)
+        rhs = torch.full((reduce_size,), 256.0)
+        rhs[half:] = -256.0
+    elif case == "sum_overflow":
+        # 200 * 200 = 40000 fits in FP16, but two of them do not.
+        lhs = torch.full((reduce_size,), 200.0)
+        rhs = torch.full((reduce_size,), 200.0)
+        rhs[half:] = -200.0
+    else:
+        # In BF16, 256 + 1 rounds back to 256, so the ones are lost. Seed
+        # every lane of the tree reduction with 256 when it is in use.
+        assert case == "precision_loss"
+        num_lanes = 32 if reduce_size >= 32 else 1
+        lhs = torch.ones(reduce_size)
+        rhs = torch.ones(reduce_size)
+        lhs[:num_lanes] = 16.0
+        rhs[:num_lanes] = 16.0
+    return lhs, rhs, torch.dot(lhs, rhs).item()
+
+
+@unittest.skipIf(
+    dgl.backend.backend_name != "pytorch",
+    reason="Only support PyTorch for now.",
+)
+@unittest.skipIf(
+    F._default_context_str == "cpu",
+    reason="Covers the CUDA half-precision accumulator.",
+)
+@parametrize_idtype
+@pytest.mark.parametrize("fmt", ["coo", "csr"])
+@pytest.mark.parametrize(
+    "dtype, case, reduce_size",
+    [
+        # reduce_size < 32 uses binary::Dot on COO.
+        (torch.float16, "product_overflow", 16),
+        (torch.float16, "sum_overflow", 16),
+        (torch.bfloat16, "precision_loss", 17),
+        # reduce_size >= 32 uses the tree reduction on COO.
+        (torch.float16, "product_overflow", 256),
+        (torch.float16, "sum_overflow", 256),
+        (torch.bfloat16, "precision_loss", 544),
+    ],
+)
+def test_half_u_dot_v(idtype, fmt, dtype, case, reduce_size):
+    if dtype == torch.bfloat16 and not torch.cuda.is_bf16_supported():
+        pytest.skip("BF16 is not supported.")
+
+    lhs, rhs, expected = _half_dot_operands(case, reduce_size)
+    g = dgl.graph(
+        (torch.tensor([0, 1, 2]), torch.tensor([1, 2, 0])),
+        idtype=idtype,
+        device=F.ctx(),
+    ).formats([fmt])
+    # Two heads, so the output feature dimension is covered as well.
+    x = lhs.expand(3, 2, reduce_size).contiguous().to(F.ctx(), dtype)
+    y = rhs.expand(3, 2, reduce_size).contiguous().to(F.ctx(), dtype)
+
+    res = dgl.ops.u_dot_v(g, x, y)
+
+    assert res.dtype == dtype
+    assert res.shape == (3, 2, 1)
+    assert torch.equal(res.float(), torch.full_like(res.float(), expected))
+
+
 @pytest.mark.parametrize("g", graphs)
 @pytest.mark.parametrize("shp", sddmm_shapes)
 @pytest.mark.parametrize("lhs_target", ["u", "v", "e"])
