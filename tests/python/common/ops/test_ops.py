@@ -299,6 +299,35 @@ def test_sddmm(g, shp, lhs_target, rhs_target, msg, idtype):
         g.edata.pop("m")
 
 
+@unittest.skipIf(
+    dgl.backend.backend_name != "pytorch",
+    reason="Only support PyTorch for now.",
+)
+@unittest.skipIf(
+    F._default_context_str == "gpu",
+    reason="Covers the CPU BF16 accumulator.",
+)
+@parametrize_idtype
+@pytest.mark.parametrize("fmt", ["coo", "csr"])
+@pytest.mark.parametrize("reduce_size", [17, 544])
+def test_bf16_u_dot_v_cpu(idtype, fmt, reduce_size):
+    # 16 * 16 = 256, and 256 + 1 rounds back to 256 in BF16. The leading 256s
+    # must not swallow the ones that follow them.
+    feat = torch.ones(reduce_size)
+    feat[: max(1, reduce_size // 17)] = 16.0
+    expected = torch.dot(feat, feat).item()
+    g = dgl.graph(
+        (torch.tensor([0, 1, 2]), torch.tensor([1, 2, 0])), idtype=idtype
+    ).formats([fmt])
+    x = feat.expand(3, 2, reduce_size).contiguous().to(torch.bfloat16)
+
+    res = dgl.ops.u_dot_v(g, x, x)
+
+    assert res.dtype == torch.bfloat16
+    assert res.shape == (3, 2, 1)
+    assert torch.equal(res.float(), torch.full_like(res.float(), expected))
+
+
 @pytest.mark.parametrize("reducer", ["sum", "max", "min", "mean"])
 def test_segment_reduce(reducer):
     ctx = F.ctx()
